@@ -3,6 +3,9 @@ Go! AOP: declarative behaviors for PHP
 
 **Keep your business logic clean. Make your methods powerful.** Go! AOP attaches reusable behaviors to any method of your application — logging, caching, transactions, authorization, audit and more — without changing your original code. You write a behavior **once**, in an ordinary PHP class, and say where it applies: with an attribute on a method or with a matching rule. The framework then applies it as **dynamic middleware** around every selected method when PHP loads the class.
 
+Define such behaviors **once**, and **apply them automatically everywhere** they are needed. Your business logic stays
+clean, your infrastructure code stays organized.
+
 
 ![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/goaop/framework/phpunit.yml?branch=master)
 [![Code Coverage](https://img.shields.io/codecov/c/github/goaop/framework/master)](https://app.codecov.io/gh/goaop/framework)
@@ -69,7 +72,7 @@ is no wrapper object and no decorator to wire.
 
 ## ✨ Features
 
-### 🔌 Pure PHP, no extensions
+### 🔌 Zero Extensions, Pure PHP
 
  - **No PECL/PIE extensions required** — Forget about `php-aop`, `runkit`, `uopz`, or any other low-level extensions. Go! AOP is written in **100% pure PHP** — just `composer require` and you're ready. No compilation, no system dependencies, no deployment headaches.
 
@@ -77,9 +80,10 @@ is no wrapper object and no decorator to wire.
 
  - **PHPStan Level 10** — The entire codebase passes **PHPStan's strictest analysis level** — maximum type safety, no mixed types escaping, full type-aware support. This means fewer bugs, better IDE autocompletion, and confidence that the framework won't introduce type errors into your application.
 
-### 🎯 Attach behaviors anywhere
+### 🎯 Powerful Interception Capabilities: attach behaviors anywhere
 
-A behavior can run around almost any place in your code:
+The framework provides powerful core interception capabilities that hook your behaviors into almost any place in
+your application — even into the methods PHP won't let you override:
 
 | Where a behavior can run                   | Support |
 |--------------------------------------------|:-------:|
@@ -96,6 +100,16 @@ A behavior can run around almost any place in your code:
 
 Function calls and object creation are intercepted in the code the framework transforms, see
 [Behaviors](docs/advices.md#function-interception).
+
+### 🆚 Compared with other approaches
+
+|                                               | Hand-written decorators | Framework middleware / events | C-extension AOP     | **Go! AOP**                 |
+|-----------------------------------------------|:-----------------------:|:-----------------------------:|:-------------------:|:---------------------------:|
+| Reaches private and final methods             | No                      | No                            | Varies by extension | **Yes**                     |
+| Works at any layer, not just HTTP or commands | Yes                     | No                            | Yes                 | **Yes**                     |
+| Needs a PHP extension                         | No                      | No                            | Yes                 | **No**                      |
+| Boilerplate per class                         | High                    | Low                           | Low                 | **None**                    |
+| Debuggable output                             | Yes                     | Yes                           | Varies              | **Yes (plain PHP files)**   |
 
 ### 🧷 Behaviors on properties (PHP 8.4+)
 
@@ -134,9 +148,9 @@ if (isset($this->property) || $__joinPoint->getField()->isInitialized($this)) {
 
  - **Expressive matching rules** — Say where a behavior runs with an intuitive, readable grammar (*pointcuts*, in the API). Select methods by visibility, name patterns, attributes, class hierarchy, and more — all in a single expression like `execution(public **->save*(*))`.
 
- - **Full Xdebug support** — The framework produces clean, debuggable PHP instead of unreadable proxy code. Set breakpoints directly in your behaviors or in your original classes — step through code naturally, inspect variables, and debug as if the behaviors were written by hand.
+ - **Full Xdebug support: breakpoints work in your original code** — Unlike other AOP solutions that generate unreadable proxy code, the framework produces clean, debuggable PHP. Set breakpoints directly in your behaviors or in your original classes — step through code naturally, inspect variables, and debug as if the behaviors were written by hand.
 
- - **Readable generated code** — No magic methods, no `__call()` indirection and no objects wrapping your instances at runtime. The transformed source is plain PHP that you can read, understand, and audit. What you see in the cache is what gets executed.
+ - **Code stays readable** — No magic methods, no `__call()` indirection and no objects wrapping your instances at runtime. The transformed source is plain PHP that you can read, understand, and audit. What you see in the cache is what gets executed.
 
  - **Attributes are kept** — Attributes of a class with behaviors and of its methods, parameters, constants and properties are copied to the generated code from your source, with their original arguments: enum cases, `new` expressions, closures and first-class callables included. Reading attributes at runtime works on such classes exactly as before.
 
@@ -144,13 +158,15 @@ if (isset($this->property) || $__joinPoint->getField()->isInitialized($this)) {
 
 ### ⚡ Production Ready
 
- - **Fast start** — Quick start in just **a few ms**. Behavior classes are initialized once and cached, so subsequent requests have virtually no initialization overhead.
+ - **Lightning fast** — Quick start in just **a few ms**. Behavior classes are initialized once and cached, so subsequent requests have virtually no initialization overhead.
 
  - **Opcode cache friendly** — First-class support for **OPcache**. Transformed files and classes are stored as plain PHP files, fully optimized by your opcode cache just like regular code.
 
  - **Smart caching** — Behaviors are attached as **first-class callables** pointing straight at the methods of your behavior classes, and call contexts are resolved at compile time and cached in the generated code — eliminating runtime reflection costs and lazy advisor indirection.
 
- - **No overhead where no behavior applies** — No runtime attribute parsing, no slow `__call` methods, no proxy objects wrapping your instances. Behaviors run through direct, inlined PHP code: an intercepted call costs under a microsecond, and a method without behaviors costs **nothing**. The numbers are in [Performance](docs/performance.md).
+ - **Zero cost for code without behaviors. Under 1 µs for code with them.** — No runtime attribute parsing, no slow `__call` methods, no proxy objects wrapping your instances. Method interception happens through direct, inlined PHP code, and methods without behaviors cost **nothing**. The numbers are in [Performance](docs/performance.md).
+
+ - **No build step in development** — Classes are transformed when PHP loads them. One cache warm-up command for production.
 
 
 How it works
@@ -159,8 +175,16 @@ How it works
 ### The problem
 
 Some code refuses to stay in one class. Logging, caching, security checks, transactions and performance monitoring
-end up copied into dozens or hundreds of methods, mixed with the business logic they surround. When a requirement
-changes, you hunt for every copy across the codebase.
+end up copied into dozens or hundreds of methods, mixed with the business logic they surround:
+
+- **Logging** — you need it in dozens of methods across your application
+- **Caching** — scattered throughout services and repositories
+- **Security checks** — repeated before every sensitive operation
+- **Transaction management** — wrapping multiple database operations
+- **Performance monitoring** — measuring execution time everywhere
+
+You end up copying the same code into hundreds of places, and when requirements change, you hunt through the entire
+codebase. This is called **code scattering** and **code tangling** — and it violates the DRY principle at scale.
 
 ### Behaviors: middleware for any method
 
@@ -203,18 +227,22 @@ Under the hood, Go! AOP is an aspect-oriented programming (AOP) framework, and i
 you meet them in code, in class names and in error messages. The technical parts of this README and the
 [documentation](#documentation) use them too:
 
-| In everyday words     | In the API   | What it is                                                                                                                                     |
-|-----------------------|--------------|------------------------------------------------------------------------------------------------------------------------------------------------|
-| Behavior class        | Aspect       | A class that implements `Go\Aop\Aspect` and groups related behaviors                                                                           |
-| Behavior (middleware) | Advice       | A public method of the behavior class with one attribute from `Go\Lang\Attribute`: `#[Before]`, `#[After]`, `#[AfterThrowing]` or `#[Around]` |
-| Matching rule         | Pointcut     | The expression in that attribute that selects where the behavior runs                                                                          |
-| Call context          | Joinpoint    | The intercepted moment (a method call, a property access, object creation), passed to the behavior as an object                                |
-| Applying behaviors    | Weaving      | Turning your classes into the files PHP loads, with the behaviors attached as middleware                                                       |
-| Class extension       | Introduction | An interface and a trait added to existing classes                                                                                             |
+| In everyday words     | In the API   | What it is                                                                                                                                     | Real-world analogy                                                    |
+|-----------------------|--------------|------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------|
+| Behavior class        | Aspect       | A class that implements `Go\Aop\Aspect` and groups related behaviors                                                                           | A chapter in a guidebook covering the document signing process        |
+| Behavior (middleware) | Advice       | A public method of the behavior class with one attribute from `Go\Lang\Attribute`: `#[Before]`, `#[After]`, `#[AfterThrowing]` or `#[Around]` | The specific guidance: "Before signing the document, read everything" |
+| Matching rule         | Pointcut     | The expression in that attribute that selects where the behavior runs                                                                          | The rule for *when* advice applies: "Before signing *any* contract"   |
+| Call context          | Joinpoint    | The intercepted moment (a method call, a property access, object creation), passed to the behavior as an object                                | A decision point in your day where advice could apply                 |
+| Applying behaviors    | Weaving      | Turning your classes into the files PHP loads, with the behaviors attached as middleware                                                       | The mentor's words becoming part of your thinking                     |
+| Class extension       | Introduction | An interface and a trait added to existing classes                                                                                             | Learning a new skill without changing who you are                     |
+
+Why "advice"? Think of life advice. Your mentor doesn't follow you around repeating "check your inputs before every
+decision." Instead, they give you one piece of advice that you apply in many situations. A behavior works the same
+way — you write it once, and the framework applies it at the right moments.
 
 ### When behaviors are applied
 
-Go! AOP applies behaviors at load time: when PHP loads a class, the framework transforms its source, attaches the
+**No build step in development. One cache warm-up command for production.** Go! AOP applies behaviors at load time: when PHP loads a class, the framework transforms its source, attaches the
 middleware and stores the result as plain PHP files in a cache directory. There is no PECL extension, no `eval()`, no
 build tool to run while you develop and no generated files to commit, and your original source files stay untouched.
 In production, build the whole cache at deploy time with `vendor/bin/aspect cache:warmup:aop`, see
