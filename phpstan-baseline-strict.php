@@ -387,7 +387,7 @@ https\\://github\\.com/sebastianbergmann/phpunit/issues/6560$#',
 	'path' => __DIR__ . '/tests/Console/Command/BaseAspectCommandTest.php',
 ];
 $ignoreErrors[] = [
-	'message' => '#^AnonymousClass[0-9a-f]+\\:\\:__construct\\(\\) does not call parent constructor from Go\\\\Instrument\\\\ClassLoading\\\\CacheWarmer\\.$#',
+	'message' => '#^(?:AnonymousClass[0-9a-f]+|Go\\\\Instrument\\\\ClassLoading\\\\CacheWarmer@anonymous/\\S+\\:\\d+)\\:\\:__construct\\(\\) does not call parent constructor from Go\\\\Instrument\\\\ClassLoading\\\\CacheWarmer\\.$#',
 	'identifier' => 'constructor.missingParentCall',
 	'count' => 3,
 	'path' => __DIR__ . '/tests/Console/Command/CacheWarmupCommandInProcessTest.php',
@@ -400,7 +400,7 @@ https\\://github\\.com/sebastianbergmann/phpunit/issues/6560$#',
 	'path' => __DIR__ . '/tests/Console/Command/CacheWarmupCommandInProcessTest.php',
 ];
 $ignoreErrors[] = [
-	'message' => '#^AnonymousClass[0-9a-f]+\\:\\:__construct\\(\\) does not call parent constructor from Go\\\\Instrument\\\\ClassLoading\\\\CacheWarmer\\.$#',
+	'message' => '#^(?:AnonymousClass[0-9a-f]+|Go\\\\Instrument\\\\ClassLoading\\\\CacheWarmer@anonymous/\\S+\\:\\d+)\\:\\:__construct\\(\\) does not call parent constructor from Go\\\\Instrument\\\\ClassLoading\\\\CacheWarmer\\.$#',
 	'identifier' => 'constructor.missingParentCall',
 	'count' => 1,
 	'path' => __DIR__ . '/tests/Console/Command/DebugWeavingCommandInProcessTest.php',

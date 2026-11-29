@@ -5,7 +5,7 @@ A plugin for coding agents that read [Agent Skills](https://agentskills.io). It 
 
 | Skill | Use it to |
 |-------|-----------|
-| `aspect-oriented-development` | Write aspects, pointcuts and advices, integrate the framework (through the Symfony, Laravel and Yii3 bridges or a kernel of your own), deploy the cache, reason about performance and find out why an advice does not run |
+| `aspect-oriented-development` | Write behavior classes, matching rules and behaviors (aspects, pointcuts and advices), integrate the framework (through the Symfony, Laravel and Yii3 bridges or a kernel of your own), deploy the cache, reason about performance and find out why a behavior (an advice) does not run |
 | `aspect-oriented-refactoring` | Convert existing object-oriented code: find scattered and tangled cross-cutting code, decide what belongs in an aspect, and extract it without changing behaviour |
 
 ## Install

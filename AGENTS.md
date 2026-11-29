@@ -54,6 +54,14 @@ first one for framework details).
   Commands of the framework itself (`vendor/bin/aspect ...`, `composer ...`) are fine.
 - Check: `claude plugin validate .` and `claude plugin validate plugins/goaop`.
 
+## Wording of user-facing texts
+README, `docs/`, the composer description and the plugin manifests position the framework as **declarative
+behaviors for PHP**: reusable behaviors attached to any place in the code as dynamic middleware, like the website.
+"AOP", "aspect-oriented" and "cross-cutting concerns" do not lead. The API keeps the AOP names, and the technical
+parts use them, mapped once to the everyday word: behavior class = aspect, behavior (middleware) = advice, matching
+rule = pointcut, call context = joinpoint, applying behaviors = weaving, class extension = introduction (table:
+README § Terms in the API). Code, class names, attributes and error messages keep the API names.
+
 ## Rules
 - Skip explanations unless asked. Show changes, not commentary.
 - Use targeted edits (Edit tool) over full-file rewrites.
