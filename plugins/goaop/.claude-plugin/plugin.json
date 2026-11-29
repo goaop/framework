@@ -1,6 +1,6 @@
 {
   "name": "goaop",
-  "description": "Teaches coding agents aspect-oriented programming with the Go! AOP framework: writing aspects, pointcuts and advices, framework bridges, deployment, performance, troubleshooting, and refactoring existing object-oriented code into aspects.",
+  "description": "Teaches coding agents to attach reusable behaviors to PHP code with the Go! AOP framework: writing behavior classes, matching rules and middleware (aspects, pointcuts and advices), framework bridges, deployment, performance, troubleshooting, and moving logic repeated across many methods into behavior classes.",
   "author": {
     "name": "Go! AOP",
     "url": "https://github.com/goaop"

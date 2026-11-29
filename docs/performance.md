@@ -1,12 +1,15 @@
 # Performance
 
-Go! AOP weaves aspects into your source code once, stores the result as plain PHP files and from then on serves those
-files like any other code: OPcache caches them, Composer loads them, and no parser, reflection or `eval()` is involved
-at runtime. A production request on a warm cache reads one metadata file, hands the woven classes to Composer and pays
-only for the calls that are actually intercepted. Methods and properties without advices cost nothing.
+The framework applies behaviors to your source code once (it weaves the aspects in), stores the result as plain PHP
+files and from then on serves those files like any other code: OPcache caches them, Composer loads them, and no
+parser, reflection or `eval()` is involved at runtime. A production request on a warm cache reads one metadata file,
+hands the woven classes to Composer and pays only for the calls that are actually intercepted. Methods and properties
+without behaviors cost nothing.
 
 This document shows the numbers, explains the optimizations behind them and how to get the most out of them in a real
-application: cache warm-up, OPcache tuning, Composer, Docker and Kubernetes.
+application: cache warm-up, OPcache tuning, Composer, Docker and Kubernetes. It uses the API names of the framework:
+aspect for a behavior class, advice for a behavior, weaving for applying behaviors (see
+[Terms in the API](../README.md#terms-in-the-api)).
 
 - [At a glance](#at-a-glance)
 - [What a request does in each mode](#what-a-request-does-in-each-mode)

@@ -1,5 +1,9 @@
 # Configuration and deployment
 
+How to configure the kernel that applies your behaviors, the console commands and the production deployment. The
+document uses the API names: aspect for a behavior class, advice for a behavior, weaving for applying behaviors (see
+[Terms in the API](../README.md#terms-in-the-api)).
+
 ## Kernel options
 
 Pass the options to `init()` of your aspect kernel, usually in the front controller:

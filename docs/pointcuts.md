@@ -1,4 +1,7 @@
-# Pointcut syntax
+# Matching rules (pointcut syntax)
+
+A matching rule says where a behavior runs. In the API it is called a *pointcut*, the name this reference uses
+(see [Terms in the API](../README.md#terms-in-the-api)).
 
 A pointcut is an expression that selects joinpoints: method executions, property accesses, function calls or object
 creation. It is the argument of an advice attribute, e.g. `#[Before('execution(public App\Service->save(*))')]`.
