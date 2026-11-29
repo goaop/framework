@@ -1,4 +1,4 @@
-Go! AOP: declarative behaviors for PHP
+Go! AOP: Declarative behaviors for PHP
 -----------------
 
 **Keep your business logic clean. Make your methods powerful.** Go! AOP attaches reusable behaviors to any method of your application — logging, caching, transactions, authorization, audit and more — without changing your original code. You write a behavior **once**, in an ordinary PHP class, and say where it applies: with an attribute on a method or with a matching rule. The framework then applies it as **dynamic middleware** around every selected method when PHP loads the class.
@@ -100,16 +100,6 @@ your application — even into the methods PHP won't let you override:
 
 Function calls and object creation are intercepted in the code the framework transforms, see
 [Behaviors](docs/advices.md#function-interception).
-
-### 🆚 Compared with other approaches
-
-|                                               | Hand-written decorators | Framework middleware / events | C-extension AOP     | **Go! AOP**                 |
-|-----------------------------------------------|:-----------------------:|:-----------------------------:|:-------------------:|:---------------------------:|
-| Reaches private and final methods             | No                      | No                            | Varies by extension | **Yes**                     |
-| Works at any layer, not just HTTP or commands | Yes                     | No                            | Yes                 | **Yes**                     |
-| Needs a PHP extension                         | No                      | No                            | Yes                 | **No**                      |
-| Boilerplate per class                         | High                    | Low                           | Low                 | **None**                    |
-| Debuggable output                             | Yes                     | Yes                           | Varies              | **Yes (plain PHP files)**   |
 
 ### 🧷 Behaviors on properties (PHP 8.4+)
 

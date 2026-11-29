@@ -61,9 +61,6 @@ behaviors for PHP**: reusable behaviors attached to any place in the code as dyn
 parts use them, mapped once to the everyday word: behavior class = aspect, behavior (middleware) = advice, matching
 rule = pointcut, call context = joinpoint, applying behaviors = weaving, class extension = introduction (table:
 README § Terms in the API). Code, class names, attributes and error messages keep the API names.
-Keep the marketing blocks of the README (the feature sections, the comparison table, the analogies): they sell the
-framework. Their claims stay true and match the website's wording (e.g. "Zero extensions", "Zero cost for code
-without behaviors. Under 1 µs for code with them.", "No build step in development").
 
 ## Rules
 - Skip explanations unless asked. Show changes, not commentary.
