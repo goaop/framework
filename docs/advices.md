@@ -1,4 +1,9 @@
-# Advices
+# Behaviors (advices)
+
+A behavior is the middleware that the framework runs around the code its matching rule selects. In the API it is
+called an *advice*, and this reference uses the API names, which are what you type and what error messages show:
+behavior class = aspect, behavior = advice, matching rule = pointcut, call context = joinpoint, applying behaviors =
+weaving, class extension = introduction (see [Terms in the API](../README.md#terms-in-the-api)).
 
 An advice is a public method of an aspect class with one of the advice attributes from `Go\Lang\Attribute`.
 It receives the joinpoint, which gives access to the intercepted call. A method carries at most one advice attribute.

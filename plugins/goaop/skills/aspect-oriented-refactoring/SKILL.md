@@ -7,8 +7,9 @@ description: >-
   to decide which of it belongs in an aspect and with which advice type, and to perform the refactorings "Extract an
   aspect" and "Extract an advice" without changing behaviour. Use it also when the user says the same boilerplate is
   repeated in many methods or services, asks where aspects would help in a codebase, or asks to remove tangled
-  infrastructure code from business classes, even if they do not say "AOP". For writing a new aspect from scratch or
-  for setting up the framework, use the `aspect-oriented-development` skill instead.
+  infrastructure code from business classes, or to move it into behaviors or middleware, even if they do not say
+  "AOP". For writing a new aspect from scratch or for setting up the framework, use the
+  `aspect-oriented-development` skill instead.
 ---
 
 # Aspect-oriented refactoring with Go! AOP

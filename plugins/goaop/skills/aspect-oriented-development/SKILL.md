@@ -8,7 +8,8 @@ description: >-
   run. Use it whenever a PHP project has `goaop/framework` or one of its bridges in `composer.json` or code under the
   `Go\Aop`, `Go\Core` or `Go\Lang` namespaces, and also when the user wants one behaviour (logging, caching,
   transactions, retries, authorization, rate limits, metrics, auditing) applied across many PHP classes or methods
-  without editing each of them, even if they never say "AOP" or "aspect".
+  without editing each of them, or wants to attach a behavior or a middleware to methods, even if they never say
+  "AOP" or "aspect".
 ---
 
 # Aspect-oriented development with Go! AOP
@@ -39,6 +40,12 @@ Where a reference file names `docs/<file>.md`, find it here:
 | Advice     | A public method of an aspect with `#[Before]`, `#[After]`, `#[AfterThrowing]` or `#[Around]`. It receives the joinpoint. The woven code refers to it as a first-class callable on the aspect, `The::aspect(LoggingAspect::class)->logCall(...)`, so at runtime an advice is a `Closure` of that method. |
 | Weaving    | Rewriting a class so that the selected joinpoints call the advices. |
 | Introduction | `#[DeclareParents]`: adds an interface and a trait that implements it to the matching classes. |
+
+The README, the documentation and the website of the framework talk to users in everyday words and keep the AOP
+names for the API: behavior class = aspect, behavior (middleware) = advice, matching rule = pointcut, call context =
+joinpoint, applying behaviors = weaving, class extension = introduction. Users may use either set. When you explain
+something to a user, prefer the everyday words and name the API term once; code, class names, attributes and error
+messages keep the API names.
 
 ## How weaving works, and what follows from it
 

@@ -1,13 +1,17 @@
 {
     "name": "goaop/framework",
-    "description": "Framework for aspect-oriented programming in PHP.",
+    "description": "Declarative behaviors for PHP: attach logging, caching, transactions and other reusable behaviors to any method as dynamic middleware. Aspect-oriented programming in pure PHP.",
     "license": "MIT",
     "type": "library",
     "keywords": [
         "library",
         "aop",
         "php",
-        "aspect"
+        "aspect",
+        "middleware",
+        "behavior",
+        "attributes",
+        "interception"
     ],
     "authors": [
         {

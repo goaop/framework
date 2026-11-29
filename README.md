@@ -1,7 +1,10 @@
-Go! Aspect-Oriented Framework for PHP
+Go! AOP: Declarative behaviors for PHP
 -----------------
 
-This framework brings **Aspect-Oriented Programming** to PHP — a powerful paradigm for handling cross-cutting concerns that don't fit neatly into traditional OOP like logging, caching, and security checks across hundreds of methods. **Go! AOP** solves this problem elegantly—define such behaviors as aspect classes **once**, and **apply them automatically everywhere** when needed. Your business logic stays clean, your infrastructure code stays organized.
+**Keep your business logic clean. Make your methods powerful.** Go! AOP attaches reusable behaviors to any method of your application — logging, caching, transactions, authorization, audit and more — without changing your original code. You write a behavior **once**, in an ordinary PHP class, and say where it applies: with an attribute on a method or with a matching rule. The framework then applies it as **dynamic middleware** around every selected method when PHP loads the class.
+
+Define such behaviors **once**, and **apply them automatically everywhere** they are needed. Your business logic stays
+clean, your infrastructure code stays organized.
 
 
 ![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/goaop/framework/phpunit.yml?branch=master)
@@ -14,33 +17,93 @@ This framework brings **Aspect-Oriented Programming** to PHP — a powerful para
 [![License](https://img.shields.io/packagist/l/goaop/framework.svg)](https://packagist.org/packages/goaop/framework)
 [![Sponsor](https://img.shields.io/badge/Sponsor-❤️-lightgray?style=flat&logo=github)](https://github.com/sponsors/lisachenko)
 
+
+## 👀 At a glance
+
+Your class carries only its business logic and, if you like, an attribute of your own:
+
+```php
+use App\Attribute\Transactional;
+
+final class OrderService
+{
+    #[Transactional]
+    public function placeOrder(Order $order): void
+    {
+        // business logic only
+    }
+}
+```
+
+The behavior lives in a behavior class (an *aspect*, in the API) and runs around every method that carries the
+attribute:
+
+```php
+use App\Attribute\Transactional;
+use Go\Aop\Aspect;
+use Go\Aop\Intercept\MethodInvocation;
+use Go\Lang\Attribute\Around;
+
+final class TransactionAspect implements Aspect
+{
+    public function __construct(private readonly \PDO $connection) {}
+
+    #[Around('@execution(App\Attribute\Transactional)')]
+    public function inTransaction(MethodInvocation $invocation): mixed
+    {
+        $this->connection->beginTransaction();
+        try {
+            $result = $invocation->proceed();
+            $this->connection->commit();
+
+            return $result;
+        } catch (\Throwable $exception) {
+            $this->connection->rollBack();
+
+            throw $exception;
+        }
+    }
+}
+```
+
+Register the behavior class in the kernel once (see [Installation](#installation)), and every method marked
+`#[Transactional]` runs in a transaction. `OrderService` keeps its name, its `final` declaration and its type: there
+is no wrapper object and no decorator to wire.
+
 ## ✨ Features
 
-### 🔌 Zero Dependencies, Pure PHP
+### 🔌 Zero Extensions, Pure PHP
 
  - **No PECL/PIE extensions required** — Forget about `php-aop`, `runkit`, `uopz`, or any other low-level extensions. Go! AOP is written in **100% pure PHP** — just `composer require` and you're ready. No compilation, no system dependencies, no deployment headaches.
 
- - **Zero `eval()` calls** — Your architecture team will love this. Framework never uses `eval()`, `create_function()` constructions for dynamic code execution. All transformations produce **static PHP files** that can be reviewed, scanned by security tools, and audited. No hidden code generation at runtime.
+ - **Zero `eval()` calls** — Your architecture team will love this. The framework never uses `eval()` or `create_function()` for dynamic code execution. Applying behaviors produces **static PHP files** that can be reviewed, scanned by security tools, and audited. No hidden code generation at runtime.
 
  - **PHPStan Level 10** — The entire codebase passes **PHPStan's strictest analysis level** — maximum type safety, no mixed types escaping, full type-aware support. This means fewer bugs, better IDE autocompletion, and confidence that the framework won't introduce type errors into your application.
 
-### 🎯 Powerful Core Interception Capabilities
+### 🎯 Powerful Interception Capabilities: attach behaviors anywhere
 
-The framework provides powerful core interception capabilities that can be used to hook into any method in your application:
+The framework provides powerful core interception capabilities that hook your behaviors into almost any place in
+your application — even into the methods PHP won't let you override:
 
-| Feature                                    | Support |
+| Where a behavior can run                   | Support |
 |--------------------------------------------|:-------:|
-| Interception of public & protected methods |    ✅    |
-| Interception of static and final methods   |    ✅    |
-| Interception of private methods            |    ✅    |
-| Interception of methods in `final` classes |    ✅    |
-| Interception of trait methods              |    ✅    |
-| Interception of enum methods (PHP 8.1+)    |    ✅    |
-| Before, After and Around type of hooks     |    ✅    |
+| Public & protected methods                 |    ✅    |
+| Static and final methods                   |    ✅    |
+| Private methods                            |    ✅    |
+| Methods in `final` classes                 |    ✅    |
+| Trait methods                              |    ✅    |
+| Enum methods (PHP 8.1+)                    |    ✅    |
+| Property reads and writes                  |    ✅    |
+| Object creation with `new`                 |    ✅    |
+| Calls of system functions                  |    ✅    |
+| Before, After, AfterThrowing and Around    |    ✅    |
 
-### 🧷 Property interception (PHP 8.4+)
+Function calls and object creation are intercepted in the code the framework transforms, see
+[Behaviors](docs/advices.md#function-interception).
 
-Go! AOP intercepts field access via native PHP 8.4 property hooks on generated proxy classes.
+### 🧷 Behaviors on properties (PHP 8.4+)
+
+Behaviors can run on property reads and writes too: Go! AOP intercepts field access via native PHP 8.4 property hooks on generated proxy classes.
 
 - Supported targets:
   - properties declared in the woven class itself, including constructor-promoted properties (also `final` ones,
@@ -70,37 +133,39 @@ if (isset($this->property) || $__joinPoint->getField()->isInitialized($this)) {
 >
 > [PHP 8.5 Feature Support & Known Limitations](docs/php85-limitations.md) covers the PHP 8.5 audit results.
 
+
 ### 🛠️ Developer Experience
 
- - **Rich pointcut syntax** — Express complex matching rules with an intuitive, readable grammar. Target methods by visibility, name patterns, attributes, class hierarchy, and more — all in a single expression like `execution(public **->save*(*))`.
+ - **Expressive matching rules** — Say where a behavior runs with an intuitive, readable grammar (*pointcuts*, in the API). Select methods by visibility, name patterns, attributes, class hierarchy, and more — all in a single expression like `execution(public **->save*(*))`.
 
- - **Full XDebug support** — Unlike other AOP solutions that generate unreadable proxy code, the framework produces clean, debuggable PHP. Set breakpoints directly in your aspects or original classes — step through code naturally, inspect variables, and debug as if AOP wasn't there.
+ - **Full Xdebug support: breakpoints work in your original code** — Unlike other AOP solutions that generate unreadable proxy code, the framework produces clean, debuggable PHP. Set breakpoints directly in your behaviors or in your original classes — step through code naturally, inspect variables, and debug as if the behaviors were written by hand.
 
- - **Readable weaved code** — No magic methods, no `__call()` indirection or runtime proxies. The transformed source is plain PHP that you can read, understand, and audit. What you see in the cache is what gets executed.
+ - **Code stays readable** — No magic methods, no `__call()` indirection and no objects wrapping your instances at runtime. The transformed source is plain PHP that you can read, understand, and audit. What you see in the cache is what gets executed.
 
- - **Attributes are kept** — Attributes of a woven class and of its methods, parameters, constants and properties are copied to the generated code from your source, with their original arguments: enum cases, `new` expressions, closures and first-class callables included. Reading attributes at runtime works on woven classes exactly as before.
+ - **Attributes are kept** — Attributes of a class with behaviors and of its methods, parameters, constants and properties are copied to the generated code from your source, with their original arguments: enum cases, `new` expressions, closures and first-class callables included. Reading attributes at runtime works on such classes exactly as before.
 
  - **Framework-agnostic** — integrates with popular frameworks and vanilla PHP. Works equally well in legacy applications or greenfield projects — no architectural changes required.
 
 ### ⚡ Production Ready
 
- - **Lightning fast** — Quick start in just **few ms**. Aspects are initialized once and cached, so subsequent requests have virtually zero initialization overhead.
+ - **Lightning fast** — Quick start in just **a few ms**. Behavior classes are initialized once and cached, so subsequent requests have virtually no initialization overhead.
 
  - **Opcode cache friendly** — First-class support for **OPcache**. Transformed files and classes are stored as plain PHP files, fully optimized by your opcode cache just like regular code.
 
- - **Smart caching** — Advices are woven as **first-class callables** pointing straight at your aspect methods, joinpoints are resolved at compile-time and cached in the generated code — eliminating runtime reflection costs and lazy advisor indirection.
+ - **Smart caching** — Behaviors are attached as **first-class callables** pointing straight at the methods of your behavior classes, and call contexts are resolved at compile time and cached in the generated code — eliminating runtime reflection costs and lazy advisor indirection.
 
- - **No runtime overhead** — Zero runtime attribute parsing, no slow `__call` methods, no proxy objects wrapping your instances. Method interception happens through direct, inlined PHP code — as fast as handwritten cross-cutting code. **Zero** overhead for non-intercepted methods.
+ - **Zero cost for code without behaviors. Under 1 µs for code with them.** — No runtime attribute parsing, no slow `__call` methods, no proxy objects wrapping your instances. Method interception happens through direct, inlined PHP code, and methods without behaviors cost **nothing**. The numbers are in [Performance](docs/performance.md).
+
+ - **No build step in development** — Classes are transformed when PHP loads them. One cache warm-up command for production.
 
 
-What is AOP?
+How it works
 ------------
 
-[Aspect-Oriented Programming (AOP)](http://en.wikipedia.org/wiki/Aspect-oriented_programming) is a programming paradigm that complements Object-Oriented Programming by solving a fundamental problem: **cross-cutting concerns**.
+### The problem
 
-### The Problem with Traditional OOP
-
-In OOP, we organize code into classes with clear responsibilities. But some behaviors refuse to fit neatly into this model — they cut *across* many classes:
+Some code refuses to stay in one class. Logging, caching, security checks, transactions and performance monitoring
+end up copied into dozens or hundreds of methods, mixed with the business logic they surround:
 
 - **Logging** — you need it in dozens of methods across your application
 - **Caching** — scattered throughout services and repositories
@@ -108,59 +173,83 @@ In OOP, we organize code into classes with clear responsibilities. But some beha
 - **Transaction management** — wrapping multiple database operations
 - **Performance monitoring** — measuring execution time everywhere
 
-With pure OOP, you end up copying the same code into hundreds of places. When requirements change, you hunt through the entire codebase. This is called **code scattering** and **code tangling** — and it violates the DRY and DDD principle at scale.
+You end up copying the same code into hundreds of places, and when requirements change, you hunt through the entire
+codebase. This is called **code scattering** and **code tangling** — and it violates the DRY principle at scale.
 
-### The AOP Solution
+### Behaviors: middleware for any method
 
-AOP introduces a simple but powerful idea: **define cross-cutting behavior once, apply it automatically wherever needed**.
+PHP developers already know the answer from their HTTP stack: middleware. A middleware is written once and runs
+around every request, and the controllers know nothing about it. Go! AOP brings the same idea to any method, property
+or object creation in your code:
 
-Think of it like life advice. Your mentor doesn't follow you around repeating "check your inputs before every decision." Instead, they give you one piece of advice that you apply in many situations. AOP works the same way — you write the advice once, and the framework applies it at the right moments.
+1. **Write the behavior once**, as a method of a behavior class. It receives the call context and decides what
+   happens before, after or instead of the original call.
+2. **Say where it applies** with a matching rule in the behavior's attribute: every method marked `#[Transactional]`,
+   every public method below `App\Service`, every read and write of `User->email`.
+3. **The framework applies it.** When PHP loads a class, Go! AOP finds the behaviors whose rules match its members
+   and attaches them around those members as a chain of middleware. This step is called *weaving*. Your source files
+   are never modified.
 
-### Core Concepts
+### When a behavior runs
 
-| Concept        | What It Means                                                                       | Real-World Analogy                                                    |
-|----------------|-------------------------------------------------------------------------------------|-----------------------------------------------------------------------|
-| **Aspect**     | A module containing cross-cutting logic (logging, caching, etc.)                    | A chapter in a guidebook covering the document signing process        |
-| **Join Point** | A specific moment in code execution — method call, property access, object creation | A decision point in your day where advice could apply                 |
-| **Advice**     | The actual code that runs at a join point                                           | The specific guidance: "Before signing the document, read everything" |
-| **Pointcut**   | A pattern that selects which join points to target                                  | The rule for *when* advice applies: "Before signing *any* contract"   |
-| **Weaving**    | The process of applying aspects to your code                                        | The mentor's words becoming part of your thinking                     |
+The attribute on a behavior says when it runs relative to the intercepted call:
 
-### Types of Advice
+| Attribute          | Runs                                                                                                                  | Example use                        |
+|--------------------|-----------------------------------------------------------------------------------------------------------------------|------------------------------------|
+| `#[Before]`        | Before the call. It can change the arguments.                                                                         | Validate input, check permissions  |
+| `#[After]`         | After the call, also when it throws (like `finally`)                                                                  | Release resources, stop timers     |
+| `#[AfterThrowing]` | When the call throws. The exception is rethrown afterwards                                                            | Log errors, send alerts            |
+| `#[Around]`        | Instead of the call, like a middleware: it decides whether to call `proceed()`, and its return value becomes the result | Caching, transactions, retry logic |
 
-Just like life advice can be applied at different moments, AOP advice has different timing:
+**Around** is the most powerful one — it controls **whether the original method runs at all**, can modify arguments,
+change return values, or handle exceptions.
 
-| Advice Type         | When It Runs                     | Example Use Case                   |
-|---------------------|----------------------------------|------------------------------------|
-| **Before**          | Right before the method executes | Validate input, check permissions  |
-| **After (Finally)** | Always, regardless of outcome    | Release resources, stop timers     |
-| **Around**          | Wraps the entire execution       | Caching, transactions, retry logic |
-| **After Throwing**  | When an exception is thrown      | Log errors, send alerts            |
+### Class extensions
 
-**Around advice** is the most powerful — it controls **whether the original method runs at all**, can modify arguments, change return values, or handle exceptions.
+Behaviors can do more than wrap calls: a behavior class can also **add new capabilities** to existing classes, an
+interface together with a trait that implements it. Want all your DTOs to implement `JsonSerializable`? Declare it
+once in a behavior class, and Go! AOP adds the interface and the implementation to every matching class. No base
+classes, no copied code.
 
-### Advanced: Introductions
+### Terms in the API
 
-Go! AOP can do more than intercept behavior — it can **add entirely new capabilities** to existing classes. This is called an **Introduction** (or inter-type declaration).
+Under the hood, Go! AOP is an aspect-oriented programming (AOP) framework, and its API keeps the classic AOP names:
+you meet them in code, in class names and in error messages. The technical parts of this README and the
+[documentation](#documentation) use them too:
 
-Want all your DTOs to implement `Serializable`? Instead of modifying every class, declare it once in an aspect — Go! AOP adds the interface and implementation automatically. No inheritance hierarchies, no code duplication.
+| In everyday words     | In the API   | What it is                                                                                                                                     | Real-world analogy                                                    |
+|-----------------------|--------------|------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------|
+| Behavior class        | Aspect       | A class that implements `Go\Aop\Aspect` and groups related behaviors                                                                           | A chapter in a guidebook covering the document signing process        |
+| Behavior (middleware) | Advice       | A public method of the behavior class with one attribute from `Go\Lang\Attribute`: `#[Before]`, `#[After]`, `#[AfterThrowing]` or `#[Around]` | The specific guidance: "Before signing the document, read everything" |
+| Matching rule         | Pointcut     | The expression in that attribute that selects where the behavior runs                                                                          | The rule for *when* advice applies: "Before signing *any* contract"   |
+| Call context          | Joinpoint    | The intercepted moment (a method call, a property access, object creation), passed to the behavior as an object                                | A decision point in your day where advice could apply                 |
+| Applying behaviors    | Weaving      | Turning your classes into the files PHP loads, with the behaviors attached as middleware                                                       | The mentor's words becoming part of your thinking                     |
+| Class extension       | Introduction | An interface and a trait added to existing classes                                                                                             | Learning a new skill without changing who you are                     |
 
-### How Go! AOP Works
+Why "advice"? Think of life advice. Your mentor doesn't follow you around repeating "check your inputs before every
+decision." Instead, they give you one piece of advice that you apply in many situations. A behavior works the same
+way — you write it once, and the framework applies it at the right moments.
 
-Unlike frameworks requiring special compilation steps, Go! AOP performs **runtime weaving** — it transforms your classes when they're loaded into PHP. No build process, no generated files to commit. Your original source code stays untouched, and the framework handles everything transparently.
+### When behaviors are applied
+
+**No build step in development. One cache warm-up command for production.** Go! AOP applies behaviors at load time: when PHP loads a class, the framework transforms its source, attaches the
+middleware and stores the result as plain PHP files in a cache directory. There is no PECL extension, no `eval()`, no
+build tool to run while you develop and no generated files to commit, and your original source files stay untouched.
+In production, build the whole cache at deploy time with `vendor/bin/aspect cache:warmup:aop`, see
+[Deployment](docs/configuration.md#deployment).
 
 Installation
 ------------
 
 > Upgrading from 3.x? Follow the [upgrade guide](UPGRADE-4.0.md).
 
-Go! AOP framework can be installed with composer. Installation is quite easy:
+Go! AOP can be installed with composer. Getting started takes five steps:
 
 1. Download the framework using composer
-2. Create an application aspect kernel
-3. Configure the aspect kernel in the front controller
-4. Create an aspect
-5. Register the aspect in the aspect kernel
+2. Create the application kernel (an aspect kernel)
+3. Initialize the kernel in the front controller
+4. Write a behavior class (an aspect)
+5. Register the behavior class in the kernel
 
 Step 0 is optional: it lets you try the demo examples first.
 
@@ -187,11 +276,11 @@ composer require goaop/framework
 Composer will install the framework to your project's `vendor/goaop/framework` directory.
 
 
-### Step 2: Create an application aspect kernel
+### Step 2: Create the application kernel
 
-The aim of this framework is to provide easy AOP integration for your application.
-You have to first create the `AspectKernel` class
-for your application. This class will manage all aspects of your
+The kernel is the single place where your application configures its behaviors.
+You have to first create an `AspectKernel` class
+for your application. This class manages all behavior classes (aspects) of your
 application in one place.
 
 The framework provides base class to make it easier to create your own kernel.
@@ -219,9 +308,9 @@ class ApplicationAspectKernel extends AspectKernel
 }
 ```
 
-### Step 3: Configure the aspect kernel in the front controller
+### Step 3: Initialize the kernel in the front controller
 
-To configure the aspect kernel, call `init()` method of kernel instance.
+To configure the kernel, call the `init()` method of the kernel instance.
 
 ```php
 <?php
@@ -235,18 +324,19 @@ $applicationAspectKernel->init([
     'debug'        => true, // use 'false' for production mode
     'appDir'       => __DIR__ . '/..', // Application root directory
     'cacheDir'     => __DIR__ . '/../var/cache/aop', // Cache directory
-    // Include paths restricts the directories where aspects should be applied, or empty for all source files
+    // Include paths restricts the directories where behaviors should be applied, or empty for all source files
     'includePaths' => [
         __DIR__ . '/../src/'
     ]
 ]);
 ```
 
-### Step 4: Create an aspect
+### Step 4: Write a behavior class
 
-Aspect is the key element of AOP philosophy. Go! AOP framework just uses simple PHP classes for declaring aspects, which makes it possible to use all features of OOP for aspect classes.
-Advices are declared as **public methods** of the aspect — the framework weaves them into your code as [first-class callables](https://www.php.net/manual/en/functions.first_class_callable_syntax.php), so every advice must be callable on the aspect instance from the outside (a `protected` or `private` advice method is rejected during aspect loading).
-As an example, let's intercept all the methods and display their names:
+A behavior class (an *aspect*, in the API) is a simple PHP class that implements `Go\Aop\Aspect`, so you can use all
+features of OOP in it: constructor injection, private state, traits.
+Its behaviors (*advices*) are declared as **public methods** with an attribute — the framework attaches them to your code as [first-class callables](https://www.php.net/manual/en/functions.first_class_callable_syntax.php), so every behavior must be callable on the instance from the outside (a `protected` or `private` advice method is rejected when the aspect is loaded).
+As an example, let's intercept all the methods of a class and display their names:
 
 ```php
 <?php
@@ -280,15 +370,15 @@ class MonitorAspect implements Aspect
 }
 ```
 
-Easy, isn't it? We declared here that we want to install a hook before the execution of
-all dynamic public methods in the class Example. This is done with the help of attribute
-`#[Before("execution(public Example->*(*))")]`
-Hooks can be of any types, you will see them later.
+Easy, isn't it? We declared here that the behavior runs before the execution of
+all dynamic public methods in the class Example. The matching rule (a *pointcut*) is the argument of
+the attribute `#[Before("execution(public Example->*(*))")]`.
+The other attributes are listed in [When a behavior runs](#when-a-behavior-runs).
 
-#### Advices are first-class callables
+#### Behaviors are first-class callables
 
-There is no magic behind applying an aspect. For every intercepted method the framework
-generates a plain, debuggable interceptor chain in which each advice is referenced as a
+There is no magic behind applying a behavior. For every intercepted method the framework
+generates a plain, debuggable interceptor chain — the middleware chain — in which each advice is referenced as a
 **closure created with first-class callable syntax** right on the aspect instance:
 
 ```php
@@ -304,22 +394,22 @@ static $__joinPoint = InterceptorInjector::forMethod(
 
 `The::aspect()` fetches the aspect instance from the aspect container, and
 `->beforeMethodExecution(...)` is the very advice method you wrote above — you can
-Ctrl-click it in your IDE, set a breakpoint inside it, and step through the woven code as if
-it were handwritten. This direct wiring is the main way advices are applied.
+Ctrl-click it in your IDE, set a breakpoint inside it, and step through the generated code as if
+it were handwritten. This direct wiring is the main way behaviors are applied.
 
 Advices that are registered in the container as plain closures (rather than aspect methods)
-are woven through the lazy `The::advice()` accessor instead, which resolves the advisor by
+are attached through the lazy `The::advice()` accessor instead, which resolves the advisor by
 its identifier and unwraps it down to the raw advice closure:
 
 ```php
 Interceptor::around(The::advice('advisor.Demo\Aspect\DynamicMethodsAspect->aroundMagicMethods')),
 ```
 
-### Step 5: Register the aspect in the aspect kernel
+### Step 5: Register the behavior class in the kernel
 
-An aspect is a typical container service. Add it in the `configureAop()` method of the
+A behavior class is a typical container service of the aspect container. Add it in the `configureAop()` method of the
 kernel, either eagerly as an instance or - preferably - as a deferred definition that is
-only constructed when one of its advices actually runs:
+only constructed when one of its behaviors actually runs:
 
 ```php
 <?php
@@ -346,14 +436,14 @@ use Go\Core\AspectContainer;
 
 ### Optional configurations
 
-#### Weaving Doctrine entities
+#### Behaviors on Doctrine entities
 
 Doctrine ORM (3.6+) maps a woven entity as is: the woven class keeps its name and all mapping
 attributes, and the original class body lives in a trait that Doctrine never maps. Two things
 need to be configured.
 
 **Entity discovery.** Given plain directories, Doctrine includes the entity source files directly,
-which bypasses the weaver (the entity loses its aspects), and it misses entities that were already
+which bypasses the weaver (the entity loses its behaviors), and it misses entities that were already
 loaded through the autoloader. Let the mapping driver discover entities through
 `Go\Bridge\Doctrine\WovenEntityClassLocator` instead: it reads class names from the source files
 and loads each class through the autoloader, which serves the woven version.
@@ -381,15 +471,16 @@ $eventManager->addEventListener(Events::loadClassMetadata, new MetadataLoadInter
 ```
 
 Doctrine reads and writes the raw property values while hydrating and flushing, so property
-advices only run for accesses made by your own code, never for Doctrine's internal ones.
+behaviors only run for accesses made by your own code, never for Doctrine's internal ones.
 
 Documentation
 -------------
 
 - [Configuration and deployment](docs/configuration.md): kernel options, `Features` flags, the `bin/aspect` console
   commands, the production deployment recipe and custom transformers or node rewriters
-- [Pointcut syntax](docs/pointcuts.md): every pointcut type, wildcards, modifiers, return types and operators
-- [Advices](docs/advices.md): advice types, joinpoints, property interception, introductions, function and
+- [Matching rules](docs/pointcuts.md): the pointcut syntax — every pointcut type, wildcards, modifiers, return types
+  and operators
+- [Behaviors](docs/advices.md): advice types, joinpoints, property interception, introductions, function and
   object-creation interception
 - [Performance](docs/performance.md): measured costs of the modes, the optimizations behind them, cache warm-up,
   OPcache tuning, Docker and Kubernetes
@@ -401,11 +492,11 @@ Documentation
 The repository is a plugin marketplace for coding agents. The `goaop` plugin holds two Agent Skills:
 
 - [aspect-oriented-development](plugins/goaop/skills/aspect-oriented-development/SKILL.md) teaches an agent to write
-  aspects, pointcuts and advices, to integrate the framework into an application, to deploy the cache, to reason
-  about performance and to find out why an advice does not run;
+  behavior classes, matching rules and behaviors (aspects, pointcuts and advices), to integrate the framework into an
+  application, to deploy the cache, to reason about performance and to find out why a behavior does not run;
 - [aspect-oriented-refactoring](plugins/goaop/skills/aspect-oriented-refactoring/SKILL.md) teaches it to convert
-  existing object-oriented code: to find scattered cross-cutting code, to decide what belongs in an aspect and to
-  extract it without changing behaviour.
+  existing code: to find logic repeated across many methods, to decide what belongs in a behavior class and to
+  extract it without changing what the code does.
 
 ```
 /plugin marketplace add goaop/framework
